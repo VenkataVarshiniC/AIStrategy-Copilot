@@ -11,7 +11,7 @@ export default function Header() {
             Knowledge base
           </a>
           <a
-            href="https://github.com"
+            href="https://github.com/VenkataVarshiniC/AIStrategy-Copilot"
             target="_blank"
             rel="noreferrer"
             className="rounded-sm border border-paper/20 px-3 py-1.5 text-paper hover:border-gold hover:text-gold-light"
