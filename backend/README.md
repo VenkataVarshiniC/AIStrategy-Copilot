@@ -108,12 +108,12 @@ docker compose up --build
 API docs (Swagger) at `http://localhost:8000/docs`. Check `http://localhost:8000/api/health/`
 first — it reports whether the Groq API key is valid and reachable.
 
-**Free tier limits** (as of mid-2026, subject to change — check
+**Free tier limits** (as of December 2026, subject to change — check
 [console.groq.com/settings/limits](https://console.groq.com/settings/limits)):
-the default `llama-3.1-8b-instant` has a much higher free-tier request/token budget than
-`llama-3.3-70b-versatile`, which matters a lot now — a single analysis run makes **8+
-sequential calls** (issue tree, one per branch, synthesis, red-team, precedents), and
-scenario comparison makes roughly double that. `GROQ_REQUEST_DELAY_SECONDS` (default 1.5s)
+Groq lists 10 requests per minute, 100 requests per day and 8,000 tokens per minute for the
+default `openai/gpt-oss-20b`. That matters because a single 4-branch analysis makes **7-8
+calls** (issue tree, one per branch, synthesis, red-team, and precedents if any were
+ingested), so expect about 12 analyses a day. Scenario comparison makes roughly double that. `GROQ_REQUEST_DELAY_SECONDS` (default 1.5s)
 paces these automatically; raise it if you still see rate-limit warnings.
 
 ## Typical workflow
@@ -204,8 +204,7 @@ to answer "why." Two distinct causes look identical in the UI but are very diffe
    (issue tree + one per branch + synthesis). On the free tier this can burst past the
    tokens-per-minute budget partway through a single run. `warnings` will list which branch(es)
    failed and why. If you see this: raise `GROQ_REQUEST_DELAY_SECONDS` in `.env` (try 3-4s),
-   or confirm `GROQ_MODEL=llama-3.1-8b-instant` (much higher free-tier budget than the 70b
-   model), or check your usage at
+   or check your usage at
    [console.groq.com/settings/limits](https://console.groq.com/settings/limits).
 
 **"GROQ_API_KEY is not set"**
@@ -223,18 +222,25 @@ Double-check you copied the full key (starts with `gsk_`) with no extra whitespa
 
 The built-in retry logic already waits out Groq's own `Retry-After` header (up to 5 attempts)
 before raising this — if you're still hitting it, the free tier is genuinely saturated for the
-moment. Wait a minute, raise `GROQ_REQUEST_DELAY_SECONDS` in `.env`, check usage at
-[console.groq.com/settings/limits](https://console.groq.com/settings/limits), or switch
-`GROQ_MODEL` to `llama-3.1-8b-instant` (default), which has a much higher free-tier budget
-than `llama-3.3-70b-versatile`.
+moment. Wait a minute, raise `GROQ_REQUEST_DELAY_SECONDS` in `.env`, or check usage at
+[console.groq.com/settings/limits](https://console.groq.com/settings/limits). Each model has
+its own daily limit, so switching `GROQ_MODEL` to `openai/gpt-oss-120b` can also help.
+
+**"Groq has no model called ..."**
+
+Groq retires models from time to time. It shut down `llama-3.1-8b-instant` (this project's old
+default) and `llama-3.3-70b-versatile` for free and developer keys on August 16, 2026. If your
+`.env` still sets `GROQ_MODEL` to one of those, change it to `openai/gpt-oss-20b`. Current
+replacements are listed at
+[console.groq.com/docs/deprecations](https://console.groq.com/docs/deprecations).
 
 **JSON parsing errors from `complete_json`**
 
 Rare on Groq's larger models, but if it happens often, `complete_json` already attempts an
 automatic repair (truncated JSON, trailing commas) before raising — check the logs for a
 "recovered via repair" warning vs. a hard failure. If hard failures persist, try switching
-`GROQ_MODEL` to `llama-3.3-70b-versatile` — stronger structured-output reliability, at the
-cost of a tighter free-tier rate limit (see the rate-limit note above).
+`GROQ_MODEL` to `openai/gpt-oss-120b`, or raise `GROQ_REASONING_EXTRA_TOKENS` (default 600) if
+the logs say responses were cut off.
 
 **Windows: `chroma-hnswlib` fails to build wheel / "Microsoft Visual C++ 14.0 required"**
 

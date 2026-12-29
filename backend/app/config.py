@@ -3,7 +3,7 @@ Central application configuration.
 Loaded once as a singleton (`settings`) and imported everywhere else.
 """
 from functools import lru_cache
-from typing import List
+from typing import List, Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -13,11 +13,17 @@ class Settings(BaseSettings):
 
     # Groq API — free tier, no credit card. Get a key at https://console.groq.com
     groq_api_key: str = ""
-    # llama-3.1-8b-instant has a much higher free-tier requests/day and
-    # tokens/minute budget than the 70b model, which matters a lot for this
-    # pipeline (6+ sequential LLM calls per analysis run). Swap to
-    # llama-3.3-70b-versatile for stronger reasoning if you have headroom.
-    groq_model: str = "llama-3.1-8b-instant"
+    # Groq retired llama-3.1-8b-instant and llama-3.3-70b-versatile for free and
+    # developer keys on 2026-08-16; gpt-oss-20b is its recommended replacement.
+    # Swap to openai/gpt-oss-120b for stronger reasoning.
+    # Check https://console.groq.com/docs/deprecations if calls start failing.
+    groq_model: str = "openai/gpt-oss-20b"
+    # gpt-oss models think before answering, and that thinking uses up the same
+    # token limit as the answer. "low" keeps it short, and the extra tokens are
+    # added to each call's limit so the JSON answer isn't cut off.
+    # Both settings are ignored for models other than gpt-oss.
+    groq_reasoning_effort: Literal["low", "medium", "high"] = "low"
+    groq_reasoning_extra_tokens: int = 600
     # Minimum delay between sequential Groq calls within one analysis run.
     # The pipeline fires ~6+ calls back to back (issue tree + N branches +
     # synthesis); without pacing, this can burst past the free tier's

@@ -92,6 +92,10 @@ class GroqRateLimitError(RuntimeError):
     """Raised when Groq's free-tier rate limit is hit (HTTP 429) and all retries are exhausted."""
 
 
+class GroqModelError(RuntimeError):
+    """Raised when GROQ_MODEL doesn't exist or has been retired. Never retried."""
+
+
 class GroqConnectionError(RuntimeError):
     """Raised when Groq can't be reached at all after retries (network issue, outage, etc.)."""
 
@@ -107,8 +111,12 @@ def _call_groq_impl(messages: list, max_tokens: int, temperature: float, force_j
         "model": settings.groq_model,
         "messages": messages,
         "temperature": temperature,
-        "max_tokens": max_tokens,
+        "max_completion_tokens": max_tokens,
     }
+    if settings.groq_model.startswith("openai/gpt-oss-"):
+        payload["reasoning_effort"] = settings.groq_reasoning_effort
+        payload["include_reasoning"] = False
+        payload["max_completion_tokens"] = max_tokens + settings.groq_reasoning_extra_tokens
     if force_json:
         payload["response_format"] = {"type": "json_object"}
 
@@ -136,6 +144,13 @@ def _call_groq_impl(messages: list, max_tokens: int, temperature: float, force_j
         if resp.status_code == 401:
             raise GroqAuthError("Groq rejected the API key — double check GROQ_API_KEY in your .env file.")
 
+        if resp.status_code == 404 or (resp.status_code == 400 and "model_decommissioned" in resp.text):
+            raise GroqModelError(
+                f"Groq has no model called '{settings.groq_model}' for this API key. It may have been "
+                "retired: see https://console.groq.com/docs/deprecations, then set GROQ_MODEL in your "
+                ".env file to a current model."
+            )
+
         if resp.status_code == 429:
             retry_after = float(resp.headers.get("Retry-After", DEFAULT_RATE_LIMIT_WAIT_SECONDS))
             if attempt == MAX_ATTEMPTS:
@@ -159,7 +174,7 @@ def _call_groq_impl(messages: list, max_tokens: int, temperature: float, force_j
 
         if choice.get("finish_reason") == "length":
             logger.warning(
-                f"Groq response was cut off at the {max_tokens}-token limit — "
+                f"Groq response was cut off at the {payload['max_completion_tokens']}-token limit — "
                 "consider raising max_tokens for this call if you see JSON parse errors."
             )
 
