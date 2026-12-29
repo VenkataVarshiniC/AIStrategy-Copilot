@@ -128,11 +128,13 @@ def _branch_slide(prs: Presentation, index: int, branch, finding):
         _add_textbox(slide, Inches(0.6), Inches(2.3), Inches(3), Inches(0.4), "SO WHAT", size=11, color=GOLD, bold=True)
         _add_textbox(slide, Inches(0.6), Inches(2.7), Inches(6), Inches(1.2), finding.so_what, size=14, color=INK)
 
-        if finding.quant_result and finding.quant_result.method == "tam_sam_som":
-            _add_tam_sam_som_chart(slide, finding.quant_result.outputs)
-        elif finding.quant_result and finding.quant_result.narrative:
+        # Example figures don't belong in a deck that may go to a client.
+        quant = finding.quant_result if finding.quant_result and not finding.quant_result.placeholder_inputs else None
+        if quant and quant.method == "tam_sam_som":
+            _add_tam_sam_som_chart(slide, quant.outputs)
+        elif quant and quant.narrative:
             _add_textbox(slide, Inches(0.6), Inches(4.2), Inches(6), Inches(0.4), "QUANT ANALYSIS", size=11, color=GOLD, bold=True)
-            _add_textbox(slide, Inches(0.6), Inches(4.6), Inches(6), Inches(1.5), finding.quant_result.narrative, size=13, color=SLATE)
+            _add_textbox(slide, Inches(0.6), Inches(4.6), Inches(6), Inches(1.5), quant.narrative, size=13, color=SLATE)
 
         if finding.evidence:
             _add_textbox(slide, Inches(7.2), Inches(2.3), Inches(5.5), Inches(0.4), f"EVIDENCE ({len(finding.evidence)})", size=11, color=GOLD, bold=True)

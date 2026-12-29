@@ -27,6 +27,7 @@
  * @property {Record<string, any>} inputs
  * @property {Record<string, any>} outputs
  * @property {string} [narrative]
+ * @property {string[]} [placeholder_inputs] Inputs filled with example values; if any, outputs aren't real data
  *
  * @typedef {"pending"|"supported"|"partially_supported"|"refuted"|"inconclusive"} HypothesisStatus
  *

@@ -39,7 +39,7 @@ def synthesize_recommendation(
         f"Status: {f.status.value}\n"
         f"Confidence: {f.confidence}\n"
         f"So-what: {f.so_what}\n"
-        f"Quant: {f.quant_result.narrative if f.quant_result else 'none'}"
+        f"Quant: {f.quant_result.narrative if f.quant_result and not f.quant_result.placeholder_inputs else 'none'}"
         for f in findings
     )
 

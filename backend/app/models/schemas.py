@@ -81,6 +81,10 @@ class QuantResult(BaseModel):
     inputs: dict = Field(default_factory=dict)
     outputs: dict = Field(default_factory=dict)
     narrative: Optional[str] = None
+    placeholder_inputs: List[str] = Field(
+        default_factory=list,
+        description="Inputs nobody supplied, filled with example values. If any, the outputs are not real data.",
+    )
 
 
 class HypothesisFinding(BaseModel):

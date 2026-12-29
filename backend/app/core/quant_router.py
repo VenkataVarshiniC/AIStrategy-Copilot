@@ -9,11 +9,18 @@ unless overridden via `params`. The orchestrator passes `params` through
 from the API request when the caller supplies real figures. This keeps
 every number in the output traceable to either a real input or an explicit
 labeled assumption — never a silent guess.
+
+Results that used any default list those inputs in `placeholder_inputs`. They
+are shown to the user as examples and never passed to the LLM as findings.
 """
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from app.analytics import financial_analysis, market_sizing, sensitivity
 from app.models.schemas import IssueBranch, QuantResult
+
+
+def _missing(params: Dict[str, Any], *names: str) -> List[str]:
+    return [name for name in names if name not in params]
 
 
 def run_quant_for_branch(branch: IssueBranch, params: Optional[Dict[str, Any]] = None) -> Optional[QuantResult]:
@@ -28,7 +35,13 @@ def run_quant_for_branch(branch: IssueBranch, params: Optional[Dict[str, Any]] =
         }
         outputs = market_sizing.tam_sam_som(**inputs)
         narrative = market_sizing.market_sizing_narrative(outputs)
-        return QuantResult(method="tam_sam_som", inputs=inputs, outputs=outputs, narrative=narrative)
+        return QuantResult(
+            method="tam_sam_som",
+            inputs=inputs,
+            outputs=outputs,
+            narrative=narrative,
+            placeholder_inputs=_missing(params, *inputs),
+        )
 
     if branch.analysis_type == "financial_analysis":
         inputs = {
@@ -43,7 +56,13 @@ def run_quant_for_branch(branch: IssueBranch, params: Optional[Dict[str, Any]] =
             f"{ratios['operating_margin']:.1%}, and net margin of {ratios['net_margin']:.1%} "
             "based on the provided/assumed financials."
         )
-        return QuantResult(method="profitability_ratios", inputs=inputs, outputs=ratios, narrative=narrative)
+        return QuantResult(
+            method="profitability_ratios",
+            inputs=inputs,
+            outputs=ratios,
+            narrative=narrative,
+            placeholder_inputs=_missing(params, *inputs),
+        )
 
     if branch.analysis_type == "sensitivity":
         base_value = params.get("base_value", 100.0)
@@ -59,6 +78,7 @@ def run_quant_for_branch(branch: IssueBranch, params: Optional[Dict[str, Any]] =
             inputs={"base_value": base_value, "swing_pct": swing_pct},
             outputs={"sweep": sweep},
             narrative=f"Output ranges from {sweep[0]['output']} to {sweep[-1]['output']} across a ±{swing_pct:.0%} swing.",
+            placeholder_inputs=_missing(params, "base_value"),
         )
 
     # qualitative branches get no quant model

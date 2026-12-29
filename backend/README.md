@@ -175,8 +175,12 @@ curl -X POST localhost:8000/api/comparison/run \
   to stay under the free tier's tokens-per-minute budget — this is what prevents "every branch
   after the first couple silently fails and shows inconclusive," which was the root cause of
   that exact symptom before this fix.
-- **Every number is traceable.** `quant_router.py` labels all illustrative defaults so
-  outputs never silently masquerade as real client data.
+- **Every number is traceable.** If you don't pass real figures in `quant_params`,
+  `quant_router.py` fills in example values and lists them in `placeholder_inputs`. Those
+  results are labelled as examples in the UI, reported in `warnings`, and kept out of the
+  LLM prompts and the slide deck, so they can't end up in a recommendation.
+- **The critique can't add confidence.** The red-team pass has no new evidence, so its
+  adjusted confidence is capped at the recommendation's own.
 - **Deterministic analytics stay LLM-free.** `analytics/` has zero dependency on the LLM —
   same inputs always produce the same numbers, which is testable and auditable.
 - **One LLM chokepoint.** All model calls go through `llm/groq_client.py`, so

@@ -59,9 +59,10 @@ def test_hypothesis(
         if prompt_evidence
         else "(no evidence retrieved)"
     )
+    # Example figures are never shown to the model: it would quote them as findings.
     quant_block = (
         f"Quant analysis ({quant_result.method}): {quant_result.narrative or quant_result.outputs}"
-        if quant_result
+        if quant_result and not quant_result.placeholder_inputs
         else "(no quantitative analysis run for this branch)"
     )
 

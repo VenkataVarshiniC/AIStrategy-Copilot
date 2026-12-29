@@ -8,6 +8,12 @@ export default function QuantResultView({ result }) {
     <div className="rounded-sm border border-gold/20 bg-gold/[0.04] p-3">
       <span className="label-eyebrow text-gold-dark">Quantitative analysis · {result.method}</span>
 
+      {result.placeholder_inputs?.length > 0 && (
+        <p className="mt-1 text-xs font-semibold text-signal-refute">
+          Example figures, not real data. Not used in the recommendation.
+        </p>
+      )}
+
       {result.method === "tam_sam_som" && <TamSamSomView outputs={result.outputs} />}
       {result.method === "profitability_ratios" && <RatiosView outputs={result.outputs} />}
       {result.method === "one_way_sensitivity" && <SensitivityView outputs={result.outputs} />}

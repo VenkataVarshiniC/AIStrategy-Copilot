@@ -84,6 +84,15 @@ def run_analysis(request: AnalysisRequest, quant_params: Optional[Dict[str, Any]
     # Preserve original branch order in the output regardless of completion order.
     findings = [results_by_id[branch.id] for branch in issue_tree.branches]
 
+    example_branches = [
+        f.branch_title for f in findings if f.quant_result and f.quant_result.placeholder_inputs
+    ]
+    if example_branches:
+        warnings.append(
+            f"The numbers shown for {', '.join(example_branches)} use built-in example inputs, not real data. "
+            "They were left out of the findings and recommendation. Pass real figures in `quant_params` to use them."
+        )
+
     # precedents only depends on issue_tree (already available), not on
     # synthesis/red-team's output — so it runs concurrently with that
     # sequential chain instead of strictly after it, shaving it off the

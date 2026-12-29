@@ -33,7 +33,8 @@ Rules:
   (still directionally right, but materially less certain than it claimed), or
   "reversed" (the objection is serious enough to flip the recommendation).
 - Give an adjusted confidence (0.0-1.0) reflecting the recommendation's strength
-  AFTER your challenge — this will usually be equal to or lower than the original.
+  AFTER your challenge. It must not be higher than the stated confidence: a critique
+  adds no new evidence.
 - Be substantive, not performative — do not manufacture an objection just to have one
   if the analysis is genuinely well-grounded; "holds" is a legitimate verdict.
 - Keep it concise — under 150 words total.
@@ -71,7 +72,11 @@ def run_red_team_review(
             challenged_assumptions=data.get("challenged_assumptions", []),
             unresolved_risks=data.get("unresolved_risks", []),
             verdict=verdict,
-            adjusted_confidence=parse_confidence(data.get("adjusted_confidence"), default=recommendation.confidence),
+            # The model sometimes raises it anyway, even alongside a "weakened" verdict.
+            adjusted_confidence=min(
+                parse_confidence(data.get("adjusted_confidence"), default=recommendation.confidence),
+                recommendation.confidence,
+            ),
         )
 
     except (GroqRateLimitError, GroqAuthError, GroqConnectionError) as e:
